@@ -1,5 +1,5 @@
 import {ACTION_UUID,PLUGIN_UUID,SlideshowService} from './slideshow.js';
-import {StaticImagePlayer} from './static-image-player.js';
+import {AnimationPlayer} from './animation-player.js';
 import {ProfileSettingsStore} from './profile-settings.js';
 import {ProfileScopeResolver,instanceKey} from './profile-scope.js';
 import {PreferenceBackups} from './preference-backups.js';
@@ -10,7 +10,7 @@ const canonical=value=>JSON.stringify(value,(_key,item)=>item&&typeof item==='ob
 export class ProfileRuntime {
   constructor({client,configuration,timerApi=globalThis,now=Date.now,scopeResolver=new ProfileScopeResolver(),backups=new PreferenceBackups(),fetchImpl=globalThis.fetch,systemMonitor,watchFactory,serviceOptions={},displayPlayer,logger=console.log,confirmationMs=5000}={}){
     this.client=client;this.configuration=configuration;this.now=now;this.timers=timerApi;this.resolver=scopeResolver;this.backups=backups;this.options=serviceOptions;this.logger=logger;this.confirmationMs=confirmationMs;
-    this.displayPlayer=displayPlayer||new StaticImagePlayer({client,timerApi});this.clock=new SharedGalleryClock(timerApi);this.budget=new SharedGalleryBudget();this.watchers=new SharedFolderWatchers(watchFactory);
+    this.displayPlayer=displayPlayer||new AnimationPlayer({client,timerApi});this.clock=new SharedGalleryClock(timerApi);this.budget=new SharedGalleryBudget();this.watchers=new SharedFolderWatchers(watchFactory);
     this.weather=new SharedWeatherRequests({fetchImpl,now});this.system=new SharedSystemSamples({monitor:systemMonitor,now});
     this.contexts=new Map();this.contextActivations=new Map();this.profiles=new Map();this.displayOwners=new Map();this.activationSequence=0;this.store=null;this.blocked=false;this.requested=false;this.generation=0;this.readyWaiters=new Set();this.saveQueue=Promise.resolve();this.confirmation=null;
   }
@@ -66,7 +66,7 @@ export class ProfileRuntime {
       let controller=this.profiles.get(scope.key);
       if(!controller){
         const facade={decodeContext:context=>this.client.decodeContext(context),setBaseDataIcon:(...args)=>this.client.setBaseDataIcon(...args),getGlobalSettings:()=>true,setGlobalSettings:(settings,context)=>this.persist(scope.key,settings,context),sendToPropertyInspector:(payload,context)=>this.client.sendToPropertyInspector({...payload,profile:{label:scope.label,warning:scope.warning,independent:true}},context)};
-        const service=new SlideshowService({client:facade,configuration:this.configuration,...this.options,timerApi:this.clock,now:this.now,fetchImpl:(...args)=>this.weather.request(...args),systemMonitor:this.system,watchFactory:(...args)=>this.watchers.watch(...args),displayPlayer:this.displayPlayer,galleryBudget:{select:slides=>this.budget.select(scope.key,slides),release:()=>this.budget.release(scope.key)},logger:this.logger});
+        const service=new SlideshowService({client:facade,configuration:this.configuration,...this.options,timerApi:this.clock,now:this.now,fetchImpl:(...args)=>this.weather.request(...args),systemMonitor:this.system,watchFactory:(...args)=>this.watchers.watch(...args),animationPlayer:this.displayPlayer,galleryBudget:{select:slides=>this.budget.select(scope.key,slides),release:()=>this.budget.release(scope.key)},logger:this.logger});
         controller={scope,service,initializing:true};this.profiles.set(scope.key,controller);
         service.contexts.set(event.context,{active:false});service.inspectors.add(event.context);entry.controller=controller;
         controller.promise=(async()=>{
