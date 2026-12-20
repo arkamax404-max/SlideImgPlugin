@@ -112,9 +112,9 @@ export async function enumerateFolder(folderPath, sort = "name", fsApi = { lstat
       if(slide?.rejection)throw new Error(slide.rejection);
       if(!slide)throw new Error('Previously rejected media; use Refresh folder to retry');
       if (signatures.has(slide.signature)) continue;
-      const bytes=slide.retainedBytes??slide.preparedBytes??Buffer.byteLength(slide.dataUri);
-      if(retainedBytes+bytes>32*1024*1024){cache.delete(cacheKey);throw new Error('Gallery memory budget reached; use a smaller folder');}
-      retainedBytes+=bytes;
+      const bytes=slide.retainedBytes??slide.preparedBytes;
+      if(bytes&&retainedBytes+bytes>32*1024*1024){cache.delete(cacheKey);throw new Error('Gallery memory budget reached; use a smaller folder');}
+      if(bytes)retainedBytes+=bytes;
       signatures.add(slide.signature); slides.push(slide);
     } catch(error) {
       const rejection=error.message || 'Invalid media; refresh after replacing it';

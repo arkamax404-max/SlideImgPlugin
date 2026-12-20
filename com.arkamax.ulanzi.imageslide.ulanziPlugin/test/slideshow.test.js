@@ -69,6 +69,21 @@ test("folder enumeration resizes with centered cover, filters, hashes, and order
   }finally{rmSync(dir,{recursive:true,force:true})}
 });
 
+test("gallery retention budget charges only prepared GIF media",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"imageslide-budget-"));
+  try{
+    writeFileSync(join(dir,"huge.png"),"");
+    const staticLoader=async()=>({name:"huge.png",signature:"s:huge",dataUri:`data:image/png;base64,${("A").repeat(33*1024*1024)}`,modifiedMs:Date.now(),resized:false});
+    const staticResult=await enumerateFolder(dir,"name",undefined,new Map(),staticLoader);
+    assert.equal(staticResult.rejected,0);assert.equal(staticResult.slides.length,1);
+    rmSync(join(dir,"huge.png"));
+    writeFileSync(join(dir,"g0.gif"),"");writeFileSync(join(dir,"g1.gif"),"");
+    const gifLoader=async(file)=>({name:file.split(/[\\/]/).pop(),signature:`g:${file}`,dataUri:"data:image/png;base64,AAAA",retainedBytes:17*1024*1024,modifiedMs:Date.now(),resized:false});
+    const gifResult=await enumerateFolder(dir,"name",undefined,new Map(),gifLoader);
+    assert.equal(gifResult.slides.length,1);assert.equal(gifResult.rejected,1);
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
+
 test("one active-only scheduler handles slideshow and periodic rescan",async()=>{
   const r=fakeRuntime(),config=await loadConfiguration(root);let now=1000;let watcherClosed=0;
   const service=new SlideshowService({client:r.client,configuration:config,timerApi:r.timers,now:()=>now,watchFactory(){return{on(){},close(){watcherClosed++}}},logger(){}});service.bind();
