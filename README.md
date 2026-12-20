@@ -153,6 +153,8 @@ For a failed Setup apply, the helper attempts automatic byte-for-byte restoratio
 
 ## Acknowledgements
 
+Many thanks to **Gustavo Gazzeta** ([@ggazzeta](https://github.com/ggazzeta)) for contributing animated GIF playback via bounded PNG frames and independent per-profile preferences ([PR #2](https://github.com/arkamax404-max/SlideImgPlugin/pull/2), [PR #3](https://github.com/arkamax404-max/SlideImgPlugin/pull/3)), including the bounded preparation pipeline, the integrity-checked frame cache, and the detailed `docs/GIF_SUPPORT.md` and `docs/PROFILE_SETTINGS.md`.
+
 Special thanks to the author of [chilleno/claude-deck](https://github.com/chilleno/claude-deck) for publicly documenting the profile technique that made safe use of the Ulanzi D200 large display possible. ImageSlidePlugin adapts that discovery with strict target validation, backups, atomic replacement, readback, rollback, and restore controls.
 
 Weather icons are from [Meteocons](https://github.com/basmilius/meteocons) by Bas Milius, used under the MIT License. Weather data is provided by [WeatherAPI.com](https://www.weatherapi.com/).
