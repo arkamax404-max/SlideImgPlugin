@@ -8,14 +8,14 @@ export class MediaPreparer {
   constructor({limits=GIF_LIMITS,WorkerImpl=Worker,store=new PreparedMediaStore()}={}){this.limits=limits;this.WorkerImpl=WorkerImpl;this.store=store;this.queue=[];this.active=null;this.pending=new Map();this.posters=new ByteLRU(limits.cacheBytes);this.worker=null;this.idle=null;this.generation=0;this.stats={describes:0,prepares:0};}
   describe(buffer,signature,options={}){return this.request('describe',buffer,signature,options);}
   prepare(buffer,signature,options={}){return this.request('prepare',buffer,signature,options);}
-  request(kind,buffer,signature,{transfer=false}={}){
+  request(kind,buffer,signature,{transfer=false,fit='cover'}={}){
     const key=`${kind}:${signature}`;if(this.pending.has(key))return this.pending.get(key);
     if(kind==='describe'){const hit=this.posters.get(signature);if(hit)return Promise.resolve(hit);}
     const generation=this.generation;
     const promise=(async()=>{
       if(this.shutdownPromise)await this.shutdownPromise;const disk=await this.store.lookup(signature);if(generation!==this.generation)throw new Error('GIF preparation cancelled');if(disk)return disk;
       if(this.queue.length>=this.limits.queuedJobs)throw new Error('GIF preparation queue full; refresh after current media completes');
-      return new Promise((resolve,reject)=>{const job={kind,buffer,signature,key,resolve,reject,generation,transfer};if(kind==='prepare')this.queue.unshift(job);else this.queue.push(job);this.pump();});
+      return new Promise((resolve,reject)=>{const job={kind,buffer,signature,key,resolve,reject,generation,transfer,fit};if(kind==='prepare')this.queue.unshift(job);else this.queue.push(job);this.pump();});
     })();this.pending.set(key,promise);promise.finally(()=>{if(this.pending.get(key)===promise)this.pending.delete(key);}).catch(()=>{});return promise;
   }
   async pump(){
@@ -39,7 +39,7 @@ export class MediaPreparer {
       if(active.done||job.generation!==this.generation){if(active.stage)await this.store.abort(active.stage);return;}
       if(!this.worker){this.worker=new this.WorkerImpl(new URL('./media-worker.js',import.meta.url));const worker=this.worker;worker.on('error',error=>{if(this.worker===worker)void this.active?.finish(error);});worker.on('exit',()=>{if(this.worker===worker){this.worker=null;if(this.active&&!this.active.done)void this.active.finish(new Error('GIF worker exited'));}});}
       this.worker.once('message',onMessage);this.stats[job.kind==='prepare'?'prepares':'describes']++;
-      const payload={kind:job.kind,buffer:job.buffer,stagePath:active.stage?.path,limits:this.limits};
+      const payload={kind:job.kind,buffer:job.buffer,stagePath:active.stage?.path,limits:this.limits,fit:job.fit};
       this.worker.postMessage(payload,job.transfer&&job.buffer.byteOffset===0&&job.buffer.buffer.byteLength===job.buffer.byteLength?[job.buffer.buffer]:[]);job.buffer=null;
     }catch(error){void finish(error);}
   }

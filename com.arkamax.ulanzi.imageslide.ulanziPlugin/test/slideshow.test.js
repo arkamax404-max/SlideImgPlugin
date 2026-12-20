@@ -37,10 +37,10 @@ assert.equal(PLUGIN_UUID.split(".").length,4);assert.equal(manifest.UUID,PLUGIN_
 });
 
 test("settings validation enforces a safe global configuration",async()=>{
-  assert.deepEqual(normalizeSettings({folderPath:"C:\\Images",intervalSeconds:5,loop:false,sort:"date"}),{folderPath:"C:\\Images",intervalSeconds:5,loop:false,sort:"date",showImages:true,showDateTime:false,dateTimeEverySlides:5,dateTimeDurationSeconds:5,dateFormat:"system",showWeather:false,weatherApiKey:"",weatherLocation:"",weatherUnits:"c",weatherEverySlides:5,weatherDurationSeconds:8,showSystemStats:false,systemEverySlides:5,systemDurationSeconds:5});
+  assert.deepEqual(normalizeSettings({folderPath:"C:\\Images",intervalSeconds:5,loop:false,sort:"date"}),{folderPath:"C:\\Images",intervalSeconds:5,loop:false,sort:"date",fitMode:"cover",showImages:true,showDateTime:false,dateTimeEverySlides:5,dateTimeDurationSeconds:5,dateFormat:"system",showWeather:false,weatherApiKey:"",weatherLocation:"",weatherUnits:"c",weatherEverySlides:5,weatherDurationSeconds:8,showSystemStats:false,systemEverySlides:5,systemDurationSeconds:5});
   assert.deepEqual(normalizeSettings({showDateTime:true,dateTimeEverySlides:"3",dateTimeDurationSeconds:"8"}).dateTimeEverySlides,3);
   assert.equal(normalizeSettings({dateTimeOnly:true}).showImages,false);assert.equal(normalizeSettings({weatherOnly:true}).showWeather,true);
-  assert.throws(()=>normalizeSettings({intervalSeconds:4}),/between 5/);assert.throws(()=>normalizeSettings({loop:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({sort:"random"}),/name or date/);assert.throws(()=>normalizeSettings({showImages:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({showDateTime:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({dateTimeOnly:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({dateTimeEverySlides:0}),/frequency/);assert.throws(()=>normalizeSettings({dateTimeDurationSeconds:1.5}),/duration/);assert.throws(()=>normalizeSettings({dateFormat:"ymd"}),/Date format/);assert.throws(()=>normalizeSettings({showWeather:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({weatherUnits:"kelvin"}),/units/);assert.throws(()=>normalizeSettings({weatherEverySlides:0}),/frequency/);assert.throws(()=>normalizeSettings({showSystemStats:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({systemEverySlides:0}),/frequency/);assert.throws(()=>normalizeSettings({showImages:false}),/Enable an information screen/);
+  assert.throws(()=>normalizeSettings({intervalSeconds:4}),/between 5/);assert.throws(()=>normalizeSettings({loop:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({sort:"random"}),/name or date/);assert.throws(()=>normalizeSettings({fitMode:"random"}),/Fit mode/);assert.throws(()=>normalizeSettings({showImages:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({showDateTime:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({dateTimeOnly:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({dateTimeEverySlides:0}),/frequency/);assert.throws(()=>normalizeSettings({dateTimeDurationSeconds:1.5}),/duration/);assert.throws(()=>normalizeSettings({dateFormat:"ymd"}),/Date format/);assert.throws(()=>normalizeSettings({showWeather:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({weatherUnits:"kelvin"}),/units/);assert.throws(()=>normalizeSettings({weatherEverySlides:0}),/frequency/);assert.throws(()=>normalizeSettings({showSystemStats:"yes"}),/true or false/);assert.throws(()=>normalizeSettings({systemEverySlides:0}),/frequency/);assert.throws(()=>normalizeSettings({showImages:false}),/Enable an information screen/);
   const config=await loadConfiguration(root);assert.equal(config.fallbackSlides.length,2);assert.ok(config.fallbackSlides.every(s=>s.signature&&s.dataUri.startsWith("data:image/svg+xml;base64,")));
 });
 
@@ -81,6 +81,21 @@ test("gallery retention budget charges only prepared GIF media",async()=>{
     const gifLoader=async(file)=>({name:file.split(/[\\/]/).pop(),signature:`g:${file}`,dataUri:"data:image/png;base64,AAAA",retainedBytes:17*1024*1024,modifiedMs:Date.now(),resized:false});
     const gifResult=await enumerateFolder(dir,"name",undefined,new Map(),gifLoader);
     assert.equal(gifResult.slides.length,1);assert.equal(gifResult.rejected,1);
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+test("contain fit letterboxes wide media with black bars and cover stays default",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"imageslide-fit-"));
+  try{
+    const file=join(dir,"wide.svg");writeFileSync(file,svg("#ff0000",916,196));
+    const contain=await loadSlide(file,{fit:"contain"});
+    const containPng=Buffer.from(contain.dataUri.split(",",2)[1],"base64");
+    assert.deepEqual(pngDimensions(containPng),{width:458,height:196});
+    const cp=await sharp(containPng).raw().toBuffer({resolveWithObject:true});
+    assert.deepEqual([cp.data[0],cp.data[1],cp.data[2]],[0,0,0]);
+    const cover=await loadSlide(file);
+    const vp=await sharp(Buffer.from(cover.dataUri.split(",",2)[1],"base64")).raw().toBuffer({resolveWithObject:true});
+    assert.deepEqual([vp.data[0],vp.data[1],vp.data[2]],[255,0,0]);
   }finally{rmSync(dir,{recursive:true,force:true})}
 });
 

@@ -61,16 +61,16 @@ export function playbackPlan(source){
   return plan;
 }
 
-export async function describeGif(input,limits=GIF_LIMITS){
+export async function describeGif(input,limits=GIF_LIMITS,fit='cover'){
   const buffer=Buffer.isBuffer(input)?input:Buffer.from(input.buffer,input.byteOffset,input.byteLength),source=inspectGif(buffer,limits);
   const image=sharp(buffer,{pages:1,limitInputPixels:limits.decodedPixels,failOn:'warning'}).timeout({seconds:10});
   const metadata=await image.metadata();
   if(metadata.format!=='gif'||(metadata.pages||1)!==source.frames||metadata.width!==source.width||(metadata.pageHeight||metadata.height)!==source.height)throw new Error('GIF decoded metadata mismatch');
-  const png=await image.resize(WIDTH,HEIGHT,{fit:'cover',position:'centre'}).png({compressionLevel:6,adaptiveFiltering:true}).toBuffer();
+  const png=await image.resize(WIDTH,HEIGHT,{fit,position:'centre',...(fit==='contain'?{background:{r:0,g:0,b:0,alpha:1}}:{})}).png({compressionLevel:6,adaptiveFiltering:true}).toBuffer();
   return {kind:'gif',dataUri:`data:image/png;base64,${png.toString('base64')}`,sourceFrames:source.frames,durationMs:source.durationMs,loop:source.loop,resized:source.width!==WIDTH||source.height!==HEIGHT,retainedBytes:Math.ceil(png.length*4/3)+1024};
 }
 
-export async function prepareGif(input,limits=GIF_LIMITS,{temporaryRoot,onFrame}={}){
+export async function prepareGif(input,limits=GIF_LIMITS,{temporaryRoot,onFrame,fit='cover'}={}){
   const buffer=Buffer.isBuffer(input)?input:Buffer.from(input.buffer,input.byteOffset,input.byteLength),source=inspectGif(buffer,limits),plan=playbackPlan(source);
   const root=await mkdtemp(join(temporaryRoot||tmpdir(),'gif-pages-')),file=join(root,'composited.tiff');
   const frames=[],delays=[],indices=[],unique=new Map();let outputBytes=0;
@@ -85,7 +85,7 @@ export async function prepareGif(input,limits=GIF_LIMITS,{temporaryRoot,onFrame}
     if((metadata.pages||1)!==source.frames||metadata.width!==source.width||(metadata.pageHeight||metadata.height)!==source.height)throw new Error('GIF composited page metadata mismatch');
     for(const item of plan){
       const raw=await sharp(file,{page:item.sourceFrame,pages:1,failOn:'warning'}).timeout({seconds:10}).ensureAlpha()
-        .resize(WIDTH,HEIGHT,{fit:'cover',position:'centre'}).raw().toBuffer();
+        .resize(WIDTH,HEIGHT,{fit,position:'centre',...(fit==='contain'?{background:{r:0,g:0,b:0,alpha:1}}:{})}).raw().toBuffer();
       if(raw.length!==WIDTH*HEIGHT*4)throw new Error('GIF frame dimensions mismatch');
       const pixelHash=createHash('sha256').update(raw).digest('hex');
       let entry=unique.get(pixelHash);

@@ -63,16 +63,17 @@ export async function readMedia(file) {
     return {buffer,info:before};
 }
 
-export async function loadSlide(file,{preparer=mediaPreparer}={}) {
+export async function loadSlide(file,{preparer=mediaPreparer,fit="cover"}={}) {
   const extension = extname(file).toLowerCase();
   const {buffer,info}=await readMedia(file);
   const signature=createHash('sha256').update(buffer).digest('hex');
   if(extension === '.gif') {
-    const described=await preparer.describe(buffer,signature,{transfer:true});
+    const storeKey=fit==="cover"?signature:createHash('sha256').update(signature+'\0'+fit).digest('hex');
+    const described=await preparer.describe(buffer,storeKey,{transfer:true,fit});
     return {...described,signature,name:file.split(/[\\/]/).pop(),modifiedMs:info.mtimeMs,prepare:async()=>{
-      const cached=await preparer.store.lookup(signature);if(cached)return cached;
+      const cached=await preparer.store.lookup(storeKey);if(cached)return cached;
       const fresh=await readMedia(file);if(createHash('sha256').update(fresh.buffer).digest('hex')!==signature)throw new Error('GIF changed during preparation; refresh the folder');
-      return preparer.prepare(fresh.buffer,signature,{transfer:true});
+      return preparer.prepare(fresh.buffer,storeKey,{transfer:true,fit});
     }};
   }
   const mime = MIME.get(extension);
@@ -81,7 +82,9 @@ export async function loadSlide(file,{preparer=mediaPreparer}={}) {
   if (!Number.isFinite(dimensions.width) || !Number.isFinite(dimensions.height) || dimensions.width <= 0 || dimensions.height <= 0 || dimensions.width * dimensions.height > MAX_INPUT_PIXELS) throw new Error("Image dimensions are unsafe");
   const resized = dimensions.width !== WIDTH || dimensions.height !== HEIGHT;
   const output = resized
-    ? await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "warning" }).rotate().resize(WIDTH, HEIGHT, { fit: "cover", position: "centre" }).png({ compressionLevel: 9 }).toBuffer()
+    ? await (fit === "contain"
+        ? sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "warning" }).rotate().resize(WIDTH, HEIGHT, { fit: "contain", position: "centre" }).flatten({ background: { r: 0, g: 0, b: 0 } }).png({ compressionLevel: 9 }).toBuffer()
+        : sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "warning" }).rotate().resize(WIDTH, HEIGHT, { fit: "cover", position: "centre" }).png({ compressionLevel: 9 }).toBuffer())
     : buffer;
   const outputMime = resized ? "image/png" : mime;
   return { name: file.split(/[\\/]/).pop(), dataUri: `data:${outputMime};base64,${output.toString("base64")}`, signature, modifiedMs: info.mtimeMs, resized };

@@ -15,6 +15,7 @@
   "showSystemStats": false,
   "systemEverySlides": 5,
   "systemDurationSeconds": 5,
+  "fitMode": "cover",
   "order": [
     "sample-blue.svg",
     "sample-sunset.svg"

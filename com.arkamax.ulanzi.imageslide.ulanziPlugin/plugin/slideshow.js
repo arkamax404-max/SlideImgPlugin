@@ -16,7 +16,7 @@ export const MAX_DATE_TIME_FREQUENCY = 10000;
 export const MAX_DATE_TIME_DURATION_SECONDS = 3600;
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".svg", ".gif"]);
 const TEMP_SUFFIXES = [".tmp", ".temp", ".part", ".crdownload", ".download"];
-const DEFAULT_SETTINGS = { folderPath: "", intervalSeconds: 10, loop: true, sort: "name", showImages: true, showDateTime: false, dateTimeEverySlides: 5, dateTimeDurationSeconds: 5, dateFormat: "system", showWeather: false, weatherApiKey: "", weatherLocation: "", weatherUnits: "c", weatherEverySlides: 5, weatherDurationSeconds: 8, showSystemStats: false, systemEverySlides: 5, systemDurationSeconds: 5 };
+const DEFAULT_SETTINGS = { folderPath: "", intervalSeconds: 10, loop: true, sort: "name", showImages: true, showDateTime: false, dateTimeEverySlides: 5, dateTimeDurationSeconds: 5, dateFormat: "system", showWeather: false, weatherApiKey: "", weatherLocation: "", weatherUnits: "c", weatherEverySlides: 5, weatherDurationSeconds: 8, showSystemStats: false, systemEverySlides: 5, systemDurationSeconds: 5, fitMode: "cover" };
 
 export async function loadConfiguration(root) {
   const slides = await Promise.all(["sample-blue.svg", "sample-sunset.svg"].map((name) => loadSlide(join(root, "slides", name))));
@@ -40,6 +40,8 @@ export function normalizeSettings(value, defaults = DEFAULT_SETTINGS) {
   if (!Number.isInteger(dateTimeDurationSeconds) || dateTimeDurationSeconds < 1 || dateTimeDurationSeconds > MAX_DATE_TIME_DURATION_SECONDS) throw new Error(`Date and time duration must be between 1 and ${MAX_DATE_TIME_DURATION_SECONDS} seconds.`);
   const sort = raw.sort ?? defaults.sort;
   if (!new Set(["name", "date"]).has(sort)) throw new Error("Sort must be name or date.");
+  const fitMode = raw.fitMode ?? defaults.fitMode ?? DEFAULT_SETTINGS.fitMode;
+  if (!new Set(["cover", "contain"]).has(fitMode)) throw new Error("Fit mode must be cover or contain.");
   const dateFormat = raw.dateFormat ?? defaults.dateFormat ?? DEFAULT_SETTINGS.dateFormat;
   if (!new Set(["system", "dmy", "mdy"]).has(dateFormat)) throw new Error("Date format must be system, dmy, or mdy.");
   const weatherApiKey = raw.weatherApiKey ?? defaults.weatherApiKey ?? "";
@@ -60,7 +62,7 @@ export function normalizeSettings(value, defaults = DEFAULT_SETTINGS) {
   if (typeof folderPath !== "string" || folderPath.length > 32767 || folderPath.includes("\0")) throw new Error("Folder path is invalid.");
   const legacyDateTimeOnly=raw.dateTimeOnly===true,legacyWeatherOnly=raw.weatherOnly===true,showImages=raw.showImages??(legacyDateTimeOnly||legacyWeatherOnly?false:defaults.showImages??true),showDateTime=(raw.showDateTime??defaults.showDateTime??false)||legacyDateTimeOnly,showWeather=(raw.showWeather??defaults.showWeather??false)||legacyWeatherOnly,showSystemStats=raw.showSystemStats??defaults.showSystemStats??false;
   if(!showImages&&!showDateTime&&!showWeather&&!showSystemStats)throw new Error("Enable an information screen when images are disabled.");
-  return { folderPath, intervalSeconds, loop: raw.loop ?? defaults.loop, sort, showImages, showDateTime, dateTimeEverySlides, dateTimeDurationSeconds, dateFormat, showWeather, weatherApiKey: weatherApiKey.trim(), weatherLocation: weatherLocation.trim(), weatherUnits, weatherEverySlides, weatherDurationSeconds, showSystemStats, systemEverySlides, systemDurationSeconds };
+  return { folderPath, intervalSeconds, loop: raw.loop ?? defaults.loop, sort, fitMode, showImages, showDateTime, dateTimeEverySlides, dateTimeDurationSeconds, dateFormat, showWeather, weatherApiKey: weatherApiKey.trim(), weatherLocation: weatherLocation.trim(), weatherUnits, weatherEverySlides, weatherDurationSeconds, showSystemStats, systemEverySlides, systemDurationSeconds };
 }
 
 export function createDateTimeSlide(timestamp, dateFormat = "system", locale = undefined) {
@@ -246,7 +248,8 @@ export class SlideshowService {
     if (!this.settings.folderPath) { this.useFallback("Using included sample slides.",renderNow); return; }
     try {
       const candidateCache=new Map(this.slideCache);
-      const result=await enumerateFolder(this.settings.folderPath,this.settings.sort,this.fsApi||undefined,candidateCache,this.imageLoader);
+      const loader=this.settings.fitMode==="cover"?this.imageLoader:(file)=>this.imageLoader(file,{fit:this.settings.fitMode});
+      const result=await enumerateFolder(this.settings.folderPath,this.settings.sort,this.fsApi||undefined,candidateCache,loader);
       if(generation!==this.scanGeneration)return;
       if(this.galleryBudget&&this.activeContexts.size){
         const admitted=this.galleryBudget.select(result.slides);const dropped=new Set(admitted.rejected.map(slide=>slide.signature));
