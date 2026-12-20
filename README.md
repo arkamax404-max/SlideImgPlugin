@@ -24,13 +24,13 @@ An existing successful **0.1.9** Setup patch does not need to be patched again. 
 5. Import `ImageSlide.ulanziDeckProfile` when prompted, or import it manually as **Image Slideshow**.
 6. Select the slideshow action, choose a folder in its Property Inspector, and verify the physical D200.
 
-## Source contribution: GIF support
+## Source contributions: GIF support and independent profile settings
 
-This source branch adds animated GIF preparation/playback. Existing release ZIPs stay unchanged until a maintainer builds a release. See [GIF support, limits and validation](docs/GIF_SUPPORT.md). Plugin-wide preferences and Setup/restore identity are retained.
+This release adds animated GIF preparation/playback and isolates preferences per profile. Each profile starts from the original shared preferences; later folder/timing/information changes are isolated to that profile, while pages within one profile share its configuration. GIFs participate as one slideshow item alongside static images. See [GIF support, limits and validation](docs/GIF_SUPPORT.md) and [migration, private binding and validation](docs/PROFILE_SETTINGS.md). Plugin/action identity and Setup/restore behavior are preserved.
 
 ## Choose images
 
-The Property Inspector separates image, date/time, weather, and system-resource content. **Refresh folder** sits beside **Select folder**, and **Show image slideshow** controls whether images participate in the rotation. Settings are plugin-wide because the cloned profile has one large-display slideshow instance.
+The Property Inspector separates image, date/time, weather, and system-resource content. **Refresh folder** sits beside **Select folder**, and **Show image slideshow** controls whether images participate in the rotation. The released version uses plugin-wide settings; this source contribution isolates preferences per profile while pages within one profile share its configuration.
 
 | Rule | Behavior |
 | --- | --- |
