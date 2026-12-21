@@ -185,7 +185,7 @@ class DeliveryTests(unittest.TestCase):
         plugin = PLUGIN
         helper = (plugin / "helper" / "Invoke-ImageSlideSetup.ps1").read_text(encoding="utf-8")
         compat = json.loads((plugin / "helper" / "compatibility.json").read_text(encoding="utf-8"))
-        self.assertEqual(compat["studio"]["builds"], [{"fileVersion": "3.2.11.0", "sha256": "eee2458802e36170e8b09fe58d5d8f9b616813ee362fc83ac99884b3615509c4"}, {"fileVersion": "3.3.9.0", "sha256": "8c5580461eb44326d1fd05e21de3b435772ab0a5efff301ee355d304cb760f1d"}])
+        self.assertEqual(compat["studio"]["builds"], [{"fileVersion": "3.2.11.0", "sha256": "eee2458802e36170e8b09fe58d5d8f9b616813ee362fc83ac99884b3615509c4"}, {"fileVersion": "3.3.9.0", "sha256": "8c5580461eb44326d1fd05e21de3b435772ab0a5efff301ee355d304cb760f1d"}, {"fileVersion": "3.4.16.0", "sha256": "11961b659d71af1a45e20a82126a34ed57bd2298cac402c2894ecbefc7aaaa03"}])
         self.assertEqual(compat["studio"]["paths"], ["C:\\Program Files (x86)\\UlanziDeck\\UlanziDeck.exe", "C:\\Program Files (x86)\\Ulanzi Studio\\UlanziDeck.exe", "C:\\Program Files\\UlanziDeck\\UlanziDeck.exe", "C:\\Program Files\\Ulanzi Studio\\UlanziDeck.exe"])
         for marker in ("COMPATIBILITY_UNSUPPORTED", "PROFILE_AMBIGUOUS", "SLOT_UNRELATED", "if(StudioRunning)", "Copy-Item -LiteralPath $manifest -Destination $backup", "[IO.File]::Replace($temp,$manifest,$replaceBackup)", "FindRestoreCandidate", "ResolveRequestedRestore", "Start-Process -FilePath $studio"):
             self.assertIn(marker, helper)

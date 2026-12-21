@@ -15,6 +15,10 @@
       {
         "fileVersion": "3.3.9.0",
         "sha256": "8c5580461eb44326d1fd05e21de3b435772ab0a5efff301ee355d304cb760f1d"
+      },
+      {
+        "fileVersion": "3.4.16.0",
+        "sha256": "11961b659d71af1a45e20a82126a34ed57bd2298cac402c2894ecbefc7aaaa03"
       }
     ],
     "macos": {
