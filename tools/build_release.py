@@ -47,7 +47,7 @@ PRIVACY_MARKERS = (
 )
 RUNTIME_PACKAGES = {
     "sharp": "0.35.5",
-    "ws": "8.21.3",
+    "ws": "8.23.0",
     "@img/colour": "1.1.0",
     "detect-libc": "2.1.2",
     "semver": "7.8.5",

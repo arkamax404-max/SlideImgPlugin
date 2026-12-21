@@ -1,6 +1,6 @@
 {
   "schema": "com.arkamax.ulanzi.imageslide.profile-artifact-receipt/v1",
-  "output_sha256": "88c1950c519e9bed8d5c363e32fd91e73a9c054b8b3e79715543c65ba59c468b",
+  "output_sha256": "c004feea2828e2722f679d431ab015ff1ad36e2096656a94ad179d58880d18ee",
   "package_id": "fef9a688-f8d2-4bc0-a60d-302ff7ac3041",
   "profile_id": "7e750485-c66b-41f2-97e8-62693c1b2783",
   "profile_name": "Image Slideshow",
